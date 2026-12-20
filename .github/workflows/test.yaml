@@ -1,0 +1,23 @@
+name: Test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, macos-15-intel, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jiro4989/setup-nim-action@v2
+        with:
+          nim-version: "2.4.4"
+      - name: Test
+        shell: bash
+        run: |
+          nim c -r --hints:off -p:src tests/test_quickjs.nim
+          nim c -r --hints:off -p:src -d:release tests/test_quickjs.nim

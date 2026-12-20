@@ -1,0 +1,13 @@
+QuickJS-ng v0.18.0, unmodified.
+
+Repository: https://github.com/quickjs-ng/quickjs
+Tag:        v0.18.0 (2026-11-01)
+Commit:     d7215b0ad3fc2c562e8317fd9bca058fd4863804
+Licence:    MIT, see LICENSE
+
+These are the four C files of the library and the headers they include. The
+command line tools, the standard library modules (quickjs-libc) and the
+tests are left out. ../quickjs.nim compiles them into the program.
+
+To update, copy the same files from a newer tag and correct this note. The
+compiler names any header that has been added since.

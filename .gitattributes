@@ -1,0 +1,3 @@
+# The engine: kept byte for byte as released, and left out of the language
+# statistics.
+src/quickjs/** -text linguist-vendored
