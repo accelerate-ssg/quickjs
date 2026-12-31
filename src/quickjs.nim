@@ -1,5 +1,7 @@
 ## A thin binding to the C API of QuickJS-ng, and the engine itself, compiled
-## into the program from the sources in quickjs/ (see VENDORED.txt there).
+## into the program from the sources in quickjs/ (see VENDORED.txt there), or,
+## with `-d:quickjsLib=/abs/path/libquickjs.a`, linked from a static library
+## built from those sources by quickjspkg/build_library.nims.
 ## Not all of the API is bound: add what you need.
 ##
 ## Everything is bound through the header rather than declared again: how a
@@ -7,29 +9,38 @@
 ## and inline functions.
 
 import std/[os, strutils]
+import quickjspkg/flags
 
 const
   # An absolute path, so that the directory, with its list.h and cutils.h,
   # is not on the include path of every other C file in the build.
   quickjs_h = (currentSourcePath().parentDir / "quickjs/quickjs.h").replace('\\', '/')
 
-  # The flags upstream's own build sets.
-  target_flags =
-    when defined(windows):
-      " -D_GNU_SOURCE -DWIN32_LEAN_AND_MEAN -D_WIN32_WINNT=0x0601"
-    else:
-      " -D_GNU_SOURCE"
-  # In a development build the engine is still optimized, or every test
-  # crawls, and its assertions are left in.
-  mode_flags =
-    when defined(release) or defined(danger): " -DNDEBUG"
-    else: " -O2"
-  flags = "-std=gnu11 -funsigned-char -w" & target_flags & mode_flags
+  # A static library of the engine to link instead of compiling it. The
+  # header is still the one above, so the library must be built from these
+  # sources: see the version check below.
+  quickjsLib {.strdefine.} = ""
 
-{.compile("quickjs/quickjs.c", flags).}
-{.compile("quickjs/dtoa.c", flags).}
-{.compile("quickjs/libregexp.c", flags).}
-{.compile("quickjs/libunicode.c", flags).}
+when quickjsLib == "":
+  # The flags are in quickjspkg/flags.nim, shared with build_library.nims.
+  const engine_flags = engineFlags(defined(windows), defined(release) or defined(danger))
+  {.compile("quickjs/quickjs.c", engine_flags).}
+  {.compile("quickjs/dtoa.c", engine_flags).}
+  {.compile("quickjs/libregexp.c", engine_flags).}
+  {.compile("quickjs/libunicode.c", engine_flags).}
+else:
+  when not isAbsolute(quickjsLib):
+    {.error: "-d:quickjsLib must be an absolute path, not " & quickjsLib.}
+  when not fileExists(quickjsLib):
+    {.error: "-d:quickjsLib: no such file: " & quickjsLib.}
+  {.passL: quoteShell(quickjsLib).}
+  # The library defines a symbol named after the package version it was
+  # built from (quickjspkg/version.c), and this refers to the one of this
+  # version. A library of another version therefore fails to link, with
+  # "undefined symbol quickjs_nim_library_version_0_1_0", instead of
+  # misbehaving with a header it was not compiled against.
+  {.emit: "extern const int " & versionSymbol() & ";\n" &
+    "const int *const quickjs_nim_version_check = &" & versionSymbol() & ";".}
 
 when not defined(windows):
   {.passL: "-lm".}

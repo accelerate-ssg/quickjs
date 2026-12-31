@@ -4,3 +4,5 @@ nimbledeps/
 tests/test_*
 !tests/test_*.nim
 .DS_Store
+build/
+dist/

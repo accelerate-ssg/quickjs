@@ -1,5 +1,6 @@
-import std/unittest
+import std/[os, strutils, unittest]
 import quickjs
+import quickjspkg/flags
 
 template with_context(body: untyped) =
   ## Aborts when `body` leaves a value behind.
@@ -70,3 +71,8 @@ suite "QuickJS":
       check JS_IsException(ctx.eval("(function f() { return f() + 1 })()"))
       check ctx.text(JS_GetException(ctx)) ==
         "RangeError: Maximum call stack size exceeded"
+
+  test "the version stamped into the library is the package's":
+    const nimble = staticRead(currentSourcePath().parentDir.parentDir /
+                              "quickjs.nimble")
+    check ("version     = \"" & packageVersion & "\"") in nimble

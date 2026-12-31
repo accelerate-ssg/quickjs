@@ -7,7 +7,9 @@ Licence:    MIT, see LICENSE
 
 These are the four C files of the library and the headers they include. The
 command line tools, the standard library modules (quickjs-libc) and the
-tests are left out. ../quickjs.nim compiles them into the program.
+tests are left out. ../quickjs.nim compiles them into the program, or
+../quickjspkg/build_library.nims into a static library; the list of files and
+their flags are in ../quickjspkg/flags.nim.
 
 To update, copy the same files from a newer tag and correct this note. The
 compiler names any header that has been added since.
