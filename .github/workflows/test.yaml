@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     strategy:
@@ -16,8 +19,81 @@ jobs:
       - uses: jiro4989/setup-nim-action@v2
         with:
           nim-version: "2.4.4"
-      - name: Test
+      - name: Test with the engine compiled in
         shell: bash
         run: |
           nim c -r --hints:off -p:src tests/test_quickjs.nim
           nim c -r --hints:off -p:src -d:release tests/test_quickjs.nim
+      - name: Build the libraries
+        shell: bash
+        run: |
+          tool=src/quickjspkg/build_library.nims
+          mkdir -p dist
+          for variant in dev release; do
+            flag=; [ $variant = release ] && flag=--release
+            name=$(nim e --hints:off $tool $flag --name)
+            nim e --hints:off $tool $flag "dist/$name"
+          done
+          ls -l dist
+      - name: Test with the engine linked from the libraries
+        shell: bash
+        run: |
+          # An absolute path that the Nim of this runner understands: on
+          # Windows, C:/... rather than the /c/... of this shell.
+          dist=$PWD/dist
+          if command -v cygpath > /dev/null; then dist=$(cygpath -m "$dist"); fi
+          tool=src/quickjspkg/build_library.nims
+          dev=$dist/$(nim e --hints:off $tool --name)
+          release=$dist/$(nim e --hints:off $tool --release --name)
+          nim c -r --hints:off -p:src --nimcache:nimcache/lib-dev \
+            "-d:quickjsLib=$dev" tests/test_quickjs.nim
+          nim c -r --hints:off -p:src --nimcache:nimcache/lib-release \
+            -d:release "-d:quickjsLib=$release" tests/test_quickjs.nim
+          # No engine C may have been compiled for those two.
+          if ls nimcache/lib-*/ | grep -E '@pquickjs@s(quickjs|dtoa|libregexp|libunicode)\.c\.o'; then
+            echo "the engine was compiled in library mode" >&2
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: libquickjs-${{ matrix.os }}
+          path: dist/*.a
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          pattern: libquickjs-*
+          merge-multiple: true
+      - name: Check the version and write the checksums
+        working-directory: dist
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          ls -l
+          # Every library carries the version of the sources it was built
+          # from: the tag must name that version.
+          for f in *.a; do
+            case $f in
+              libquickjs-$version-*) ;;
+              *) echo "$f is not version $version" >&2; exit 1 ;;
+            esac
+          done
+          [ "$(ls *.a | wc -l)" -eq 8 ] || { echo "expected 8 libraries" >&2; exit 1; }
+          sha256sum *.a > "libquickjs-$version-SHA256SUMS.txt"
+          cat "libquickjs-$version-SHA256SUMS.txt"
+      - name: Attach them to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag=$GITHUB_REF_NAME
+          gh release view "$tag" > /dev/null 2>&1 ||
+            gh release create "$tag" --verify-tag --title "$tag" --notes ""
+          gh release upload "$tag" dist/* --clobber
