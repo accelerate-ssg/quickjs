@@ -10,11 +10,11 @@ const
   ## tests check that. It is stamped into the library (see version.c), and
   ## the binding asks for that stamp, so a library built from other sources
   ## fails to link.
-  packageVersion* = "0.1.0"
+  packageVersion* = "0.2.0"
 
 proc versionSymbol*(version = packageVersion): string =
   ## The C symbol that version.c defines in the library:
-  ## quickjs_nim_library_version_0_1_0.
+  ## quickjs_nim_library_version_0_2_0.
   result = "quickjs_nim_library_version_"
   for c in version:
     result.add(if c in {'0'..'9', 'a'..'z', 'A'..'Z'}: c else: '_')

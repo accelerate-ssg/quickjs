@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [0.2.0] - 2026-12-31
 
 - `-d:quickjsLib=/abs/path/libquickjs.a` links the engine from a static
   library instead of compiling it into the program. Without it nothing

@@ -7,7 +7,7 @@ too much build time, you can link it from a static library instead: see
 [A prebuilt engine](#a-prebuilt-engine).
 
 ```nim
-requires "https://github.com/accelerate-ssg/quickjs.git#v0.1.0"
+requires "https://github.com/accelerate-ssg/quickjs.git#v0.2.0"
 ```
 
 ```nim
@@ -48,8 +48,8 @@ every program, since each has its own cache. With `-d:quickjsLib` the binding
 compiles none of it and links a static library of the engine instead:
 
 ```sh
-nim c -d:quickjsLib=/abs/path/libquickjs-0.1.0-linux-amd64-dev.a app.nim
-nim c -d:release -d:quickjsLib=/abs/path/libquickjs-0.1.0-linux-amd64-release.a app.nim
+nim c -d:quickjsLib=/abs/path/libquickjs-0.2.0-linux-amd64-dev.a app.nim
+nim c -d:release -d:quickjsLib=/abs/path/libquickjs-0.2.0-linux-amd64-release.a app.nim
 ```
 
 The path must be absolute. Use the `dev` library for development builds and
@@ -58,7 +58,7 @@ flags the binding would use in each (`dev` is optimized and keeps the
 engine's assertions, `release` has `-DNDEBUG`). The header still comes from
 this package, so the library must be built from the same version of it. Each
 library carries a symbol named after that version, and a library of another
-version fails to link with an undefined `quickjs_nim_library_version_0_1_0`.
+version fails to link with an undefined `quickjs_nim_library_version_0_2_0`.
 Without the define nothing changes.
 
 **Building it.** `src/quickjspkg/build_library.nims` builds the library for
@@ -68,7 +68,7 @@ installed copy of the package, so you can build exactly the sources you
 depend on:
 
 ```sh
-tool=$(ls -d ~/.nimble/pkgs2/quickjs-0.1.0-*)/quickjspkg/build_library.nims
+tool=$(ls -d ~/.nimble/pkgs2/quickjs-0.2.0-*)/quickjspkg/build_library.nims
 nim e --hints:off $tool /abs/path/libquickjs-dev.a
 nim e --hints:off $tool --release /abs/path/libquickjs-release.a
 ```

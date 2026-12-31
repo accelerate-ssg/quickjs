@@ -1,6 +1,6 @@
 # Package
 
-version     = "0.1.0"
+version     = "0.2.0"
 author      = "Jonas Schubert Erlandsson, Hannes Elvemyr"
 description = "QuickJS-ng, a JavaScript engine, compiled into your program or linked from a static library"
 license     = "MIT"

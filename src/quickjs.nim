@@ -37,7 +37,7 @@ else:
   # The library defines a symbol named after the package version it was
   # built from (quickjspkg/version.c), and this refers to the one of this
   # version. A library of another version therefore fails to link, with
-  # "undefined symbol quickjs_nim_library_version_0_1_0", instead of
+  # "undefined symbol quickjs_nim_library_version_0_2_0", instead of
   # misbehaving with a header it was not compiled against.
   {.emit: "extern const int " & versionSymbol() & ";\n" &
     "const int *const quickjs_nim_version_check = &" & versionSymbol() & ";".}
